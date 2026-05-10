@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   wa:
     build:
@@ -13,11 +11,10 @@ services:
       POSTGRES_PASS: "test"
       POSTGRES_HOST: "postgres"
       POSTGRES_PORT: "5432"
-      API_KEY: "c3VwZXItbG9uZy1yYW5kb20tc3RyaW5nLW1pbmltdW0tb2YtNjQtY2hhcmFjdGVycy15b3UtbmVlZC10by1wYXN0ZS1oZXJl"
-      JWT_SECRET: "YW5vdGhlci1zdXBlci1sb25nLXJhbmRvbS1zdHJpbmctbWluaW11bS1vZi02NC1jaGFyYWN0ZXJzLXlvdS1uZWVkLXRvLXBhc3RlLWhlcmU="
-      WEBHOOK_URL: "http://192.168.178.52:5678/webhook-test/whatsapp"
+      API_KEY: "${API_KEY:?API_KEY must be set in .env}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET must be set in .env}"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:18080:8080"
     volumes:
       - media:/project/store
     depends_on:
@@ -32,14 +29,12 @@ services:
           memory: "64M"
   postgres:
     image: postgres:16
-    container_name: postgres
+    container_name: wa-postgres
     restart: always
     environment:
       POSTGRES_USER: "test"
       POSTGRES_PASSWORD: "test"
-      POSTGRES_DB: "testdb"
-    ports:
-      - "5432:5432"
+      POSTGRES_DB: "whatsapp"
     volumes:
       - pgdata:/var/lib/postgresql/data
 

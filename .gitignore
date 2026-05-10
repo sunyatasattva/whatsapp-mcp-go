@@ -1,0 +1,8 @@
+# Build artifacts
+whatsapp-mcp-server/whatsapp-mcp
+
+# Local secrets / runtime config
+whatsapp-bridge/.env
+
+# OS
+.DS_Store
