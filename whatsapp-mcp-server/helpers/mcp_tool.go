@@ -82,6 +82,11 @@ func InitMcpTool() {
 		Description: "Download media from a WhatsApp message and return local file path.",
 	}, downloadMediaHandler)
 
+	mcp.AddTool[transcribeMessageInput, map[string]any](server, &mcp.Tool{
+		Name:        "transcribe_message",
+		Description: "Transcribe a WhatsApp voice/audio message to text using whisper.cpp. If language is omitted, it is detected from the chat's recent text messages.",
+	}, transcribeMessageHandler)
+
 	isHttp := strings.ToLower(ReadEnv("IS_HTTP", "false")) == "true" ||
 		strings.ToLower(ReadEnv("IS_HTTP", "0")) == "1"
 
@@ -173,6 +178,12 @@ type sendAudioMessageInput struct {
 type downloadMediaInput struct {
 	MessageID string `json:"message_id"`
 	ChatJid   string `json:"chat_jid"`
+}
+
+type transcribeMessageInput struct {
+	MessageID string  `json:"message_id"`
+	ChatJid   string  `json:"chat_jid"`
+	Language  *string `json:"language,omitempty" jsonschema:"description:Optional ISO 639-1 language code (e.g. 'it', 'en'). If omitted, language is detected from recent text messages in the chat."`
 }
 
 func callAPI(method, path string, body any) ([]byte, error) {
@@ -327,6 +338,43 @@ func listMessagesHandler(
 
 	// The /messages endpoint returns plain text → we return it as string
 	return OkResult(string(data)), nil, nil
+}
+
+// transcribe_message: download audio → ffmpeg → whisper-cli, with chat-history language hint
+func transcribeMessageHandler(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	in transcribeMessageInput,
+) (*mcp.CallToolResult, map[string]any, error) {
+	if in.MessageID == "" || in.ChatJid == "" {
+		return &mcp.CallToolResult{}, map[string]any{
+			"success": false,
+			"message": "message_id and chat_jid are required",
+		}, nil
+	}
+
+	opts := TranscribeOptions{
+		MessageID: in.MessageID,
+		ChatJID:   in.ChatJid,
+	}
+	if in.Language != nil {
+		opts.Language = *in.Language
+	}
+
+	res, err := TranscribeMessage(opts)
+	if err != nil {
+		return &mcp.CallToolResult{}, map[string]any{
+			"success": false,
+			"message": err.Error(),
+		}, nil
+	}
+
+	return &mcp.CallToolResult{}, map[string]any{
+		"success":           true,
+		"transcript":        res.Transcript,
+		"detected_language": res.DetectedLanguage,
+		"language_source":   res.LanguageSource,
+	}, nil
 }
 
 // download_media (same idea)
